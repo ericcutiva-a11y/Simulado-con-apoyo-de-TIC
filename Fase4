@@ -1,0 +1,110 @@
+import abc
+import datetime
+
+# Clase base abstracta
+class Entidad(abc.ABC):
+    @abc.abstractmethod
+    def mostrar_info(self):
+        pass
+# Clase Cliente
+class Cliente(Entidad):
+    def __init__(self, nombre, correo):
+        if not nombre or not correo:
+            raise ValueError("Nombre y correo son obligatorios")
+        self.__nombre = nombre   # Encapsulación
+        self.__correo = correo
+
+    def mostrar_info(self):
+        return f"Cliente: {self.__nombre}, Correo: {self.__correo}"
+# Clase abstracta Servicio
+class Servicio(Entidad, abc.ABC):
+    def __init__(self, nombre, costo_base):
+        self.nombre = nombre
+        self.costo_base = costo_base
+    @abc.abstractmethod
+    def calcular_costo(self, duracion=1):
+        pass
+# Servicios concretos
+class ReservaSala(Servicio):
+    def calcular_costo(self, duracion=1):
+        return self.costo_base * duracion
+    def mostrar_info(self):
+        return f"Servicio: {self.nombre} (Sala) - Costo base: {self.costo_base}"
+class AlquilerEquipo(Servicio):
+    def calcular_costo(self, duracion=1, seguro=False):
+        costo = self.costo_base * duracion
+        if seguro:
+            costo += 20
+        return costo
+
+    def mostrar_info(self):
+        return f"Servicio: {self.nombre} (Equipo) - Costo base: {self.costo_base}"
+
+class Asesoria(Servicio):
+    def calcular_costo(self, duracion=1, descuento=0):
+        costo = self.costo_base * duracion
+        return costo - descuento
+
+    def mostrar_info(self):
+        return f"Servicio: {self.nombre} (Asesoría) - Costo base: {self.costo_base}"
+# Clase Reserva
+class Reserva:
+    def __init__(self, cliente, servicio, duracion):
+        if not isinstance(cliente, Cliente):
+            raise TypeError("Debe ser un objeto Cliente")
+        if not isinstance(servicio, Servicio):
+            raise TypeError("Debe ser un objeto Servicio")
+        self.cliente = cliente
+        self.servicio = servicio
+        self.duracion = duracion
+        self.estado = "Pendiente"
+
+    def confirmar(self):
+        try:
+            costo = self.servicio.calcular_costo(self.duracion)
+            self.estado = "Confirmada"
+            print(f"Reserva confirmada. Costo: {costo}")
+        except Exception as e:
+            self.estado = "Error"
+            log_error(f"Error al confirmar reserva: {e}")
+
+    def cancelar(self):
+        self.estado = "Cancelada"
+        print("Reserva cancelada.")
+# Manejo de logs
+def log_error(mensaje):
+    with open("logs.txt", "a") as f:
+        f.write(f"{datetime.datetime.now()} - {mensaje}\n")
+# Simulación de operaciones
+if __name__ == "__main__":
+    try:
+        # Cliente válido
+        c1 = Cliente("Ana", "ana@mail.com")
+        print(c1.mostrar_info())
+        # Cliente inválido
+        try:
+            c2 = Cliente("", "")
+        except Exception as e:
+            log_error(f"Error creando cliente: {e}")
+        # Servicios
+        sala = ReservaSala("Sala de reuniones", 50)
+        equipo = AlquilerEquipo("Proyector", 30)
+        asesoria = Asesoria("Consultoría TI", 100)
+        print(sala.mostrar_info())
+        print(equipo.mostrar_info())
+        print(asesoria.mostrar_info())
+        # Reservas correctas
+        r1 = Reserva(c1, sala, 2)
+        r1.confirmar()
+        r2 = Reserva(c1, equipo, 1)
+        r2.confirmar()
+        # Reserva con error
+        try:
+            r3 = Reserva("NoCliente", sala, 1)
+            r3.confirmar()
+        except Exception as e:
+            log_error(f"Error creando reserva: {e}")
+        # Cancelación
+        r2.cancelar()
+    except Exception as e:
+        log_error(f"Error general: {e}")
